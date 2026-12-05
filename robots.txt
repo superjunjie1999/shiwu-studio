@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://superjunjie1999.github.io/shiwu-studio/sitemap.xml
