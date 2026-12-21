@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src data:; form-action 'none'; base-uri 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>订单核对 · 识务</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#172e33;--muted:#52666b;--green:#006554;--line:#d6e0df;--paper:#f4f6f3;--dim:#e5efeb;--red:#a43422;--gold:#955614}
+body{margin:0;color:var(--ink);background:var(--paper);font:15px/1.6 "Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;font-variant-numeric:tabular-nums}
+header{background:#123c3c;color:white}
+main,header>div{width:min(1150px,93%);margin:auto}
+header>div,.row,.actions,.title,.tools,.mark,.empty{display:flex;align-items:center;gap:12px}
+header>div,.row,.title{justify-content:space-between}
+header>div{height:64px}
+.mark{font-weight:700;font-size:18px;letter-spacing:1px}
+.mark span{border-left:1px solid #63948a;padding-left:14px;color:#c4dfd6;font-size:13px;font-weight:400;letter-spacing:0}
+.secure{font-size:13px;color:#d4ede4;display:flex;align-items:center;gap:7px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(28px,3vw,36px);line-height:1.35;letter-spacing:.03em}
+h2{font-size:18px;display:flex;align-items:center;gap:10px}
+p,h2 small,.no,footer{color:var(--muted)}
+h2 small,.no,.tag,footer,.hint,.small{font-size:13px;font-weight:400}
+.title{padding:27px 0 22px;gap:14px;align-items:flex-end}
+.title p{margin-top:5px}
+.actions,.tools,.row{flex-wrap:wrap}
+button,textarea{font:inherit;color:inherit}
+button,summary{cursor:pointer}
+button{border:1px solid #c8d6d3;background:white;border-radius:8px;line-height:1.4;padding:9px 16px;font-size:14px;font-weight:600;transition:background .15s}
+button:hover{background:#e5efeb}
+button:focus-visible,summary:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid #569e90;outline-offset:3px}
+button:disabled{opacity:.5;cursor:default}
+.primary{background:var(--green);color:white;border-color:var(--green);font-size:16px;padding:10px 24px}
+.primary:hover{background:#005146}
+.quiet{color:var(--muted);background:transparent}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.card,.result,.catalog{border:1px solid var(--line);border-radius:14px;background:white;min-width:0}
+.card{padding:17px 19px 14px}
+.num{background:var(--dim);color:var(--green);border-radius:6px;min-width:26px;height:26px;text-align:center;font:700 14px/26px "Segoe UI",sans-serif}
+.no{font-size:12px}
+textarea{display:block;width:100%;margin:12px 0 7px;padding:12px 14px;resize:vertical;min-height:110px;border:1px solid #cad7d4;background:#fafbf9;border-radius:8px;font-size:14px;line-height:1.8;tab-size:11;white-space:pre;overflow:auto;scrollbar-color:#b3cbc2 transparent}
+textarea::placeholder{color:#738381}
+#source{white-space:pre-wrap;overflow-wrap:anywhere}
+.hint{margin-top:3px;line-height:1.6}
+.catalog{margin-top:12px;background:#fcfdfc}
+summary{padding:10px 16px;font-weight:600;color:#174e48;font-size:14px}
+summary span{font-size:13px;color:var(--muted);font-weight:400;margin-left:10px}
+.drawer{padding:0 16px 14px}
+.drawer textarea{font-family:Consolas,"Microsoft YaHei",monospace}
+.run{margin:16px 0}
+.run p{font-size:13px}
+#sampleTag{background:#e0e9fb;color:#345885;font-size:12px;padding:3px 8px;border-radius:5px;display:inline-block;margin-right:8px}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--green)}
+label{display:inline-flex;align-items:center;gap:5px;font-size:14px;cursor:pointer}
+.head{padding:17px 20px 14px}
+.head .tools{gap:16px}
+.stats{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:14px}
+.stats b{font-size:21px;padding-right:3px}
+.good{color:var(--green)} .bad{color:var(--red)} .warn{color:var(--gold)}
+.scroller{overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:left;table-layout:fixed}
+thead{background:#edf3f0;color:#51665e}
+th,td{padding:11px 15px;border-top:1px solid #e0e7e4;vertical-align:top;overflow-wrap:anywhere}
+th{font-size:13px;font-weight:600}
+th:first-child{width:14%}th:nth-child(2){width:24%}th:nth-child(3),th:nth-child(4){width:17%}
+.tag{display:inline-block;background:var(--dim);color:var(--green);border-radius:6px;font-weight:600;padding:3px 9px}
+.tag.warn{color:#884900;background:#fff0d6}
+.tag.bad{color:#962e1c;background:#fbe9e4}
+td small{display:block;color:var(--muted);font-size:12px;line-height:1.7}
+#status{font-weight:600}
+#notes{border-top:1px solid var(--line);padding:11px 20px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;color:var(--muted)}
+#notes:empty,#clipstatus:empty{display:none}
+#clipstatus{color:var(--green);font-size:14px;padding:0 20px 12px}
+#fallback{width:94%;margin:8px auto}
+#fmt{margin:14px 0;color:var(--muted);font-size:14px}
+#fmt summary{padding:4px 0}
+footer{padding:18px 0 30px}
+[hidden]{display:none!important}
+@media(max-width:760px){
+main,header>div{width:92%}.mark span{display:none}header>div{height:54px}.title{padding:18px 0;align-items:flex-start;flex-direction:column}.grid{grid-template-columns:1fr;gap:12px}
+.card{padding:14px}.head{padding:14px}.head .tools{gap:7px}.run .primary{width:100%}.run{gap:10px}.secure{font-size:12px}
+textarea{font-size:16px;min-height:110px;tab-size:9}#source,#target{height:132px}
+table,tbody,tr,td{display:block;width:100%}thead{display:none}tr{border-top:1px solid var(--line);padding:11px 15px}td{padding:3px 0 3px 76px;border:0;position:relative}td:before{content:attr(data-label);position:absolute;left:0;top:4px;color:var(--muted);font-size:13px}
+td small{display:inline;margin-left:6px}.stats{gap:9px}.stats b{font-size:18px}.title p{font-size:14px}button{padding:8px 12px}
+}
+</style>
+</head>
+<body>
+<header><div>
+<div class="mark"><svg width="28" height="28" viewBox="0 0 32 32" fill="none" aria-hidden="true"><rect x="2" y="3" width="21" height="26" rx="4" stroke="#bce9d5" stroke-width="2.4"/><path d="M8 10h10M8 16h6M13 22l5 4L30 12" stroke="#d1ff80" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/></svg>识务<span>生产与订单工具</span></div>
+<div class="secure"><svg width="16" height="18" viewBox="0 0 18 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3 9h12v9H3zM5 9V6a4 4 0 0 1 8 0v3"/></svg>离线核对 · 不上传 · 不保存</div>
+</div></header>
+<main>
+<section class="title">
+<div><h1>订单核对</h1><p>把客户原单和系统回读放在一起，找出录错、漏录和需要问清的地方。</p></div>
+<div class="actions"><button id="sample">载入示例</button><button id="clear" class="quiet">清空两单</button></div>
+</section>
+<div class="grid">
+<section class="card">
+<div class="row"><h2><span class="num">01</span><label for="source" style="font-size:inherit">客户原单</label></h2><span class="no" id="sourceN"></span></div>
+<textarea id="source" rows="5" spellcheck="false" autocomplete="off" placeholder="每行一种物料，如 6204轴承（带胶圈） 50 个&#10;也可以粘贴带表头的 Excel 数据"></textarea>
+<p class="hint">可粘贴简短订货文字，建议每行一项。请去掉姓名和电话。</p>
+</section>
+<section class="card">
+<div class="row"><h2><span class="num">02</span><label for="target" style="font-size:inherit">系统回读</label></h2><span class="no" id="targetN"></span></div>
+<textarea id="target" rows="5" spellcheck="false" autocomplete="off" placeholder="从 ERP 或 Excel 复制表格&#10;存货编码     数量    单位"></textarea>
+<p class="hint">从表格复制存货编码、数量、单位。多张单一起核对时，两边都带订单号。</p>
+</section>
+</div>
+<details class="catalog" id="catDrawer">
+<summary>物料目录与别名 <span id="catalogN"></span></summary>
+<div class="drawer"><p class="hint">换成你的目录后再粘贴真实订单。从 Excel 复制三列，或用竖线分列。每行一个编码，多个别名用分号分开。别名重名时须确认。目录不自动保存。</p>
+<textarea id="catalog" rows="7" spellcheck="false" autocomplete="off" aria-label="物料目录，依次为编码、名称和别名"></textarea>
+<div class="row"><span class="small">存货编码 ｜ 品名（含完整规格） ｜ 别名（可空）</span><button id="defaults">恢复示例目录</button></div></div>
+</details>
+<div class="row run">
+<p><span id="sampleTag">合成示例</span><span id="runHint"></span></p>
+<button class="primary" id="compare">开始核对</button>
+</div>
+<section class="result" aria-labelledby="status">
+<div class="head">
+<div class="row"><h2 id="status" aria-live="polite">等你粘贴两份订单</h2>
+<div class="tools"><label><input id="only" type="checkbox">只看异常</label><button id="copy" disabled>复制差异</button></div></div>
+<div class="stats" id="stats"></div></div>
+<div id="clipstatus" role="status"></div>
+<textarea id="fallback" rows="5" hidden readonly aria-label="可手动复制的差异清单"></textarea>
+<div class="scroller"><table hidden id="results"><thead><tr><th>核对结果</th><th>物料 / 订单</th><th>客户原单</th><th>系统回读</th><th>复核提示</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div id="notes"></div>
+</section>
+<details id="fmt"><summary>粘贴格式和核对范围</summary>
+<p>支持 Excel 制表符、竖线分列，或无引号的简单逗号分列。表头可含订单号、存货编码、品名、规格型号、数量、单位。没有表头时用“编码或完整品名、数量、单位”三列。数量只接受正数，至多六位小数，不要写千分位符号。多单必须带订单号表头，保留前导零。</p>
+<p>文字按行、逗号或分号切分。简写如“再来2台Y80电机”可识别。复杂备注或多选规格请拆开写。仅按目录精确核对，未确认项可能同时导致另一侧出现待查的单边记录。一个订单同一编码有多行时请逐行复核，不自动合计。</p>
+<p>这里只比对订单号、物料、数量与单位，不换算单位，不判断价格、金额、交期或库存，不连接或修改 ERP。建议每次不超过 500 行。清空两单会保留当前目录，关闭页面后请自行保管所需目录。复制差异会写入系统剪贴板。</p></details>
+<p style="margin-top:18px">免费网页工具，浏览器里直接用，不装软件、不注册。哪里不顺手、哪里核得不对，欢迎来信告诉我们：<a href="mailto:supershiwu@163.com?subject=%E3%80%90%E8%AF%95%E7%94%A8%E3%80%91%E8%AE%A2%E5%8D%95%E6%A0%B8%E5%AF%B9%E5%8F%8D%E9%A6%88">supershiwu@163.com</a>（点开即预填主题）。</p>
+<footer>识务 · 本地版　仅供人工复核，最终下单以双方确认为准。<br><a href="index.html">← 返回识务主页</a></footer>
+</main>
+<script>
+
+'use strict';
+const originalCatalog = [
+ ['存货编码','品名','别名'],
+ ['WL-0001','M8×30螺栓','M8×30;螺栓M8×30'],
+ ['WL-0002','M10×40螺栓','M10×40;螺栓M10×40'],
+ ['WL-0003','M6×20内六角螺栓','内六角螺栓M6×20;M6×20'],
+ ['WL-0101','6204轴承（普通）','普通6204轴承;6204普通轴承;6204轴承;6204'],
+ ['WL-0102','6204轴承（带胶圈）','6204-2RS;带胶圈6204轴承;6204轴承带胶圈;6204-2RS轴承;6204轴承;6204'],
+ ['WL-0103','6205轴承','6205'],
+ ['WL-0201','Y80电机','Y80;Y80M2-2'],
+ ['WL-0202','Y80刹车电机','YEJ80M2-4;Y80电机带刹车'],
+ ['WL-0203','Y90电机','Y90;Y90S-2'],
+ ['WL-0301','接触器220V','CJX2-0910;220V接触器'],
+ ['WL-0302','热继电器','JRS1D-25'],
+ ['WL-0303','按钮开关','LA38-11'],
+ ['WL-0401','三角带A型','A-1000;A型三角带'],
+ ['WL-0402','油封35×55','FB-35×55×8'],
+ ['WL-0403','联轴器Φ40','YM型Φ40;Φ40联轴器']
+].map(x=>x.join('\t')).join('\n');
+const demoSource='6204轴承来50个（带胶圈那种）\nM10×40螺栓补200个\n再来2台Y80电机\nM8螺栓 30个';
+const demoRead='存货编码\t数量\t单位\nWL-0102\t49\t个\nWL-0002\t200\t个\nWL-0201\t2\t个';
+function clean(s){return String(s??'').normalize('NFKC').trim()}
+function nameKey(s){return clean(s).toUpperCase().replace(/[\s()]/g,'').replace(/([0-9])[X*×](?=[0-9])/g,'$1×')}
+function codeKey(s){return clean(s).toUpperCase()}
+function splitCells(l){
+ const sep=l.includes('\t')?'\t':l.includes('|')?'|':',';
+ return l.split(sep).map(x=>x.trim());
+}
+function linesOf(text,side){
+ if(text.length>200000)throw Error(side+'超过 20 万字符，请拆分。');
+ const result=text.replace(/\r\n?/g,'\n').split('\n').map((raw,i)=>({n:i+1,v:raw.normalize('NFKC')})).filter(r=>r.v.trim());
+ if(result.length>501||result.some(r=>r.v.length>1600))throw Error(side+'行数过多或单行过长，请分批粘贴。');
+ if(!result.length)throw Error('请填写'+side+'。');
+ return result;
+}
+function makeCatalog(text){
+ const codes=new Map(),names=new Map();
+ for(const {n,v} of linesOf(text,'物料目录')){
+  const cols=splitCells(v);
+  if(!codes.size&&/^(存货编码|物料编码|编码)$/.test(cols[0])&&/^(品名|名称|物料名称)$/.test(cols[1]))continue;
+  const [id,name,aliases='']=cols;
+  if(!name||!id||cols.length>3||id.length>60||name.length>110||/["\r\n]/.test(v))throw Error('物料目录第 '+n+' 行格式异常，请使用编码、品名和可选别名。');
+  const code=codeKey(id);
+  if(codes.has(code))throw Error('物料目录第 '+n+' 行编码重复，请保留唯一编码。');
+  codes.set(code,{code,name});
+  for(const key of [name,...aliases.split(';')].map(nameKey).filter(Boolean)){
+   if(!names.has(key))names.set(key,new Set());
+   names.get(key).add(code);
+  }
+ }
+ if(!codes.size)throw Error('物料目录还没有物料。');
+ return {codes,names};
+}
+function identify(cat,code,name,spec){
+ const key=codeKey(code);
+ if(key&&!cat.codes.has(key))return {error:'目录查无编码 '+code+'，请核实或补充目录'};
+ if(!name&&!spec)return key?cat.codes.get(key):{error:'缺少物料名称或编码'};
+ const picks=new Set();
+ const possibilities=name&&spec?[name+spec,spec+name]:[name||spec];
+ for(const p of possibilities){
+  for(const k of cat.names.get(nameKey(p))||[])picks.add(k);
+  if(cat.codes.has(codeKey(p)))picks.add(codeKey(p));
+ }
+ // A separate specification can either form one combined alias or
+ // independently agree with the item name. Both must identify the same item.
+ if(name&&spec&&!picks.size){
+  const n=cat.names.get(nameKey(name)),s=cat.names.get(nameKey(spec));
+  for(const k of n||[])if(s?.has(k))picks.add(k);
+ }
+ if(!picks.size){
+  if(/^M[0-9]+(?:的)?螺栓$/.test(nameKey(name)))return {error:'请确认螺栓长度和完整规格，再按实际型号核对'};
+  return {error:'目录未精确匹配，请核对型号或补充完整别名'};
+ }
+ if(key&&!picks.has(key))return {error:'编码 '+key+' 与名称或规格对应的 '+[...picks].join(' / ')+' 不符'};
+ if(!key&&picks.size!==1)return {error:'规格有歧义，候选 '+[...picks].join(' / ')+'，请先向客户确认'};
+ return cat.codes.get(key||[...picks][0]);
+}
+function quantity(value){
+ if(!/^\d{1,12}(?:\.\d{1,6})?$/.test(value))return null;
+ const [a,b='']=value.split('.');
+ const q=BigInt(a)*1000000n+BigInt(b.padEnd(6,'0'));
+ return q>0n?q:null;
+}
+function decimal(n){
+ const abs=n<0n?-n:n;
+ return (n<0n?'-':'')+(abs/1000000n)+(abs%1000000n?'.'+String(abs%1000000n).padStart(6,'0').replace(/0+$/,''):'');
+}
+const fields={order:['订单号','单号','订单编号','客户订单号','销售订单号','源单号'],code:['存货编码','物料编码','产品编码','编码','货号','SKU'],name:['品名','物料名称','产品名称','存货名称','型号','商品名称','名称'],spec:['规格型号','规格','型号规格'],quantity:['数量','订单数量','订货数量','下单数量','实录数量'],unit:['单位','计量单位','主单位']};
+function header(v){
+ const cells=splitCells(v),labels=cells.map(c=>Object.keys(fields).find(f=>fields[f].includes(c.toUpperCase())));
+ if(!labels.includes('quantity')&&!labels.includes('unit'))return null;
+ const set=labels.filter(Boolean);
+ if(new Set(set).size!==set.length||!set.includes('quantity')||!set.includes('unit')||!set.some(a=>['code','spec','name'].includes(a)))throw Error('表头缺少物料、数量、单位或出现重复列名，请检查两张表。');
+ return labels;
+}
+function textItem(v){
+ v=v.trim().replace(/^[「“]+|[」”]+$/g,'');
+ const items=[...v.matchAll(/([0-9]+(?:\.[0-9]+)?)\s*(千克|公斤|毫米|厘米|平方米|套|台|个|件|支|卷|只|箱|包|吨|米|克|组|根|袋|箱|瓶|张|把|块|条|对|颗|片|双|(?:KG|PCS|L)(?![a-z]))/ig)];
+ if(items.length!==1)return {error:'文字行请只写一项，并标明数量和单位'};
+ const one=items[0], left=v.slice(0,one.index),right=v.slice(one.index+one[0].length);
+ if(/[-.+\d×*]\s*$/.test(left)&&!/[\d]\s+$/.test(left))return {error:'数量格式不清，请分成三列'};
+ const name=(left.trim().replace(/(?:再来|来|补|要|订购|订|共)$/,'')+right.trim()).replace(/那种(?=\)|$)/g,'').trim();
+ return {name,quantity:one[1],unit:one[2]};
+}
+function readSide(text,side,cat){
+ const lines=linesOf(text,side),head=header(lines[0].v),many=!!head?.includes('order');
+ const items=[],problems=[],notes=[];
+ if(head)lines.shift();
+ if(!lines.length)throw Error(side+'只有表头，请粘贴明细。');
+ const extras=head?.map((k,i)=>!k?i:-1).filter(i=>i>=0);
+ if(extras?.length)notes.push(side+'忽略 '+extras.length+' 列非核对字段。');
+ function add(data,n,v){
+  const order=data.order||'';
+  const problem=message=>problems.push({state:'确认',label:side+'第 '+n+' 行',order,detail:message,[side==='原单'?'a':'b']:{text:v.trim().slice(0,72),line:n}});
+  if(data.error)return problem(data.error);
+  if(many&&!order)return problem('缺订单号，不按上一行自动填充');
+  if(/^[0-9]{1,3}(?:,[0-9]{3})+(?![0-9])/.test(String(data.quantity||'').trim()))return problem('数量含千分位逗号，请去掉逗号后重新粘贴');
+  const qty=quantity(data.quantity||''),unit=clean(data.unit);
+  if(qty===null||!unit||unit.length>15||!/[A-Za-z\u3400-\u9FFF]/.test(unit))return problem('数量须为正数，单位不可缺失，请检查列顺序');
+  const item=identify(cat,data.code,data.name,data.spec);
+  if(item.error)return problem(item.error);
+  items.push({order,code:item.code,name:item.name,line:n,qty,unit,text:decimal(qty)+' '+unit});
+ }
+ for(const {n,v} of lines){
+  const cells=splitCells(v);
+  if(head){
+   if(cells.length!==head.length||v.includes('"')){add({error:'列数与表头不符或包含引号，请改用 Excel 直接复制'},n,v);continue}
+   const data={};head.forEach((f,i)=>{if(f)data[f]=cells[i]});
+   if(head.includes('code')&&!data.code)data.error='编码列为空，请核对原表';
+   add(data,n,v);continue;
+  }
+  if(/[\t|]/.test(v)||(cells.length===3&&/^\d+(?:\.\d+)?$/.test(cells[1]))){
+   if(cells.length!==3||!cells[0]){add({error:'无表头时请按物料、数量、单位三列粘贴'},n,v);continue}
+   add({name:cells[0],quantity:cells[1],unit:cells[2]},n,v);continue;
+  }
+  if(/[0-9]{1,3},[0-9]{3}(?![0-9])/.test(v)){add({error:'数字含千分位逗号，请去掉逗号后再粘贴，或分成三列'},n,v);continue}
+  // Only a whole, standalone courtesy line can be skipped. Never discard a prefix or fragment.
+  const phrase=v.trim();
+  if(/^(?:谢谢|多谢|感谢|辛苦|麻烦|拜托|劳驾|请查收|请回复|收到|好的)$/.test(phrase)){
+   notes.push(side+'第 '+n+' 行「'+phrase+'」为客套话，不参与核对。');continue;
+  }
+  const chunks=v.split(/[,;、。\n]/).filter(t=>t.trim()&&!/^[」”]+$/.test(t.trim()));
+  if(!chunks.length){add({error:'无法识别内容'},n,v);continue}
+  for(let chunk of chunks){
+   // Do not infer price, address or date. Explicitly flag non-order text for review.
+   const intro=/^(老规矩来一批|来一批|请订购|请发货|订货明细|订单明细):(.+)$/.exec(chunk.trim());
+   if(intro&&!/\d/.test(intro[1])){notes.push(side+'第 '+n+' 行冒号前的称呼或备注请另核。');chunk=intro[2]}
+   add(textItem(chunk),n,chunk);
+  }
+ }
+ if(items.length+problems.length>500)throw Error(side+'明细超过 500 项，请分批粘贴。');
+ return {items,problems,many,notes};
+}
+function compareOrders(left,right,catalog){
+ const cat=makeCatalog(catalog),a=readSide(left,'原单',cat),b=readSide(right,'回读',cat);
+ if(a.many!==b.many)throw Error('只有一张表带订单号。请为两边都加上订单号，或仅保留同一张单的明细。');
+ const rows=[...a.problems,...b.problems];
+ const groups=new Map();
+ for(const [side,data] of [['a',a],['b',b]])for(const item of data.items){
+  const key=JSON.stringify([item.order,item.code]);
+  if(!groups.has(key))groups.set(key,{a:[],b:[],code:item.code,label:item.name,order:item.order});
+  groups.get(key)[side].push(item);
+ }
+ function display(items){
+  if(!items.length)return null;
+  if(items.length===1)return items[0];
+  return {text:items.map(x=>x.text).join('、'),line:items.map(x=>x.line).join('、')};
+ }
+ for(const g of groups.values()){
+  const x=display(g.a),y=display(g.b);
+  let state='一致',detail='编码、数量、单位相同';
+  if(g.a.length>1||g.b.length>1){
+   state='重复';detail='原单 '+g.a.length+' 行，回读 '+g.b.length+' 行，请核实拆行或重复录入';
+  }else if(!x||!y){
+   state=x?'漏录':'多录';
+   detail='另一侧未匹配该编码，请核对缺行或型号录错';
+   if((x?b:a).problems.length){state='待查';detail='另一侧还有未识别项，请先确认能否对应'}
+  }else if(x.unit!==y.unit||x.qty!==y.qty){
+   state='差异';
+   if(x.unit!==y.unit)detail='单位不同，请确认计量口径'+(x.qty!==y.qty?'，数量也不同':'');
+   else detail='回读'+(x.qty>y.qty?'少 ':'多 ')+decimal(x.qty>y.qty?x.qty-y.qty:y.qty-x.qty)+' '+x.unit;
+  }
+  rows.push({state,detail,code:g.code,label:g.label,order:g.order,a:x,b:y});
+ }
+ const priority=['差异','重复','确认','待查','漏录','多录','一致'];
+ rows.sort((a,b)=>priority.indexOf(a.state)-priority.indexOf(b.state));
+ if(!rows.length)throw Error('没有可核对的明细。');
+ return {rows,notes:[...a.notes,...b.notes],itemCount:cat.codes.size,many:a.many};
+}
+
+const el=id=>document.getElementById(id);
+let result=null;
+const labels=['核对结果','物料 / 订单','客户原单','系统回读','复核提示'];
+function node(tag,text,css=''){const e=document.createElement(tag);e.textContent=text;if(css)e.className=css;return e}
+function grade(state){return state==='一致'?'good':['确认','待查','重复'].includes(state)?'warn':'bad'}
+function draw(){
+ const body=el('rows');body.replaceChildren();
+ if(!result)return;
+ for(const r of result.rows){
+  if(el('only').checked&&r.state==='一致')continue;
+  const tr=document.createElement('tr');
+  const cells=labels.map(l=>{const td=document.createElement('td');td.dataset.label=l;tr.append(td);return td});
+  cells[0].append(node('span',r.state,'tag '+grade(r.state)));
+  cells[1].append(node('strong',r.label));
+  if(r.code||r.order)cells[1].append(node('small',[r.code,r.order?'订单 '+r.order:''].filter(Boolean).join(' · ')));
+  for(const [index,entry] of [[2,r.a],[3,r.b]]){
+   cells[index].append(node('span',entry?.text||'—'));
+   if(entry)cells[index].append(node('small','第 '+entry.line+' 行'));
+  }
+  cells[4].append(node('span',r.detail,grade(r.state)));
+  body.append(tr);
+ }
+ el('results').hidden=!body.childElementCount;
+}
+function reset(){
+ result=null;el('only').checked=false;el('only').disabled=true;
+ el('status').textContent='尚未核对';el('status').className='';
+ el('copy').disabled=true;el('stats').replaceChildren();el('results').hidden=true;
+ el('notes').textContent='';el('rows').replaceChildren();el('fallback').hidden=true;el('fallback').value='';el('clipstatus').textContent='';
+ for(const side of ['source','target']){
+   el(side+'N').textContent=(el(side).value.split('\n').filter(l=>l.trim()).length)+' 行';
+ }
+ const isDefault=el('catalog').value===originalCatalog;
+ el('sampleTag').hidden=!(isDefault&&el('source').value===demoSource&&el('target').value===demoRead);
+ el('catalogN').textContent=isDefault?'15 项示例 · 点击替换':'自定义 · 请核对编码唯一性';
+ el('runHint').textContent=isDefault?'正在使用示例目录，真实订单请先换目录。':'修改后请重新核对。';
+}
+function run(){
+ reset();
+ try{result=compareOrders(el('source').value,el('target').value,el('catalog').value)}
+ catch(e){
+  el('status').textContent='需要检查输入';el('status').className='bad';el('notes').textContent=e.message;
+  if(e.message.startsWith('物料目录'))el('catDrawer').open=true;
+  return;
+ }
+ const list=result.rows;
+ const bad=list.filter(r=>grade(r.state)==='bad').length,ask=list.filter(r=>grade(r.state)==='warn').length,good=list.length-ask-bad;
+ el('status').textContent=bad+ask?'有 '+(bad+ask)+' 项需要复核':'所列字段核对一致';
+ el('status').className=bad+ask?'':'good';
+ el('copy').disabled=el('only').disabled=!(bad+ask);
+ for(const [n,title,css] of [[bad,'差异 / 漏多录','bad'],[ask,'人工确认','warn'],[good,'一致','good']]){
+  const item=node('span','','small');item.append(node('b',n,css),title);el('stats').append(item);
+ }
+ el('notes').textContent=[result.many?'按订单号和存货编码核对。':'按同一张订单核对。',...result.notes,'仅核对物料、数量与单位，价格和交期需另查。'].join(' ');
+ if(el('catalog').value!==originalCatalog)el('catalogN').textContent=result.itemCount+' 项 · 自定义';
+ draw();
+}
+function loadDemo(){
+ el('catalog').value=originalCatalog;
+ el('source').value=demoSource;el('target').value=demoRead;el('catDrawer').open=false;
+ run();
+}
+function differenceText(rows){
+ const cleanText=s=>String(s||'').replace(/[\r\n\t\u2028\u2029]/g,' ').replace(/[\u202A-\u202E\u2066-\u2069]/g,'');
+ const entry=r=>r?cleanText(r.text)+'（第 '+r.line+' 行）':'未匹配';
+ return ['订单核对 · 请复核',...rows.filter(r=>r.state!=='一致').map(r=>'【'+r.state+'】'+[r.order&&'订单 '+cleanText(r.order),r.code,cleanText(r.label)].filter(Boolean).join(' / ')+'　原单 '+entry(r.a)+'，回读 '+entry(r.b)+'。'+cleanText(r.detail))].join('\n');
+}
+async function copyDiff(){
+ if(!result)return;
+ const previous=result,txt=differenceText(previous.rows);
+ try{await navigator.clipboard.writeText(txt);if(result===previous)el('clipstatus').textContent='已复制异常清单。'}
+ catch{
+  if(result!==previous)return;
+  const box=el('fallback');box.value=txt;box.hidden=false;box.focus();box.select();
+  el('clipstatus').textContent='浏览器未允许直接复制，已选中文本，请手动复制。';
+ }
+}
+for(const id of ['source','target','catalog'])el(id).addEventListener('input',reset);
+el('only').addEventListener('change',draw);
+el('compare').addEventListener('click',run);
+el('copy').addEventListener('click',copyDiff);
+el('sample').addEventListener('click',()=>{
+ if((el('source').value||el('target').value||el('catalog').value!==originalCatalog)&&el('sampleTag').hidden&&!confirm('载入示例将覆盖两份订单和当前目录。确定继续？'))return;
+ loadDemo();
+});
+el('defaults').addEventListener('click',()=>{
+ if(el('catalog').value!==originalCatalog&&!confirm('恢复示例目录将覆盖当前物料目录。确定继续？'))return;
+ el('catalog').value=originalCatalog;reset();
+});
+el('clear').addEventListener('click',()=>{el('source').value=el('target').value='';reset();el('source').focus()});
+loadDemo();
+</script>
+</body>
+</html>
