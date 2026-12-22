@@ -131,8 +131,8 @@ td small{display:inline;margin-left:6px}.stats{gap:9px}.stats b{font-size:18px}.
 <div id="notes"></div>
 </section>
 <details id="fmt"><summary>粘贴格式和核对范围</summary>
-<p>支持 Excel 制表符、竖线分列，或无引号的简单逗号分列。表头可含订单号、存货编码、品名、规格型号、数量、单位。没有表头时用“编码或完整品名、数量、单位”三列。数量只接受正数，至多六位小数，不要写千分位符号。多单必须带订单号表头，保留前导零。</p>
-<p>文字按行、逗号或分号切分。简写如“再来2台Y80电机”可识别。复杂备注或多选规格请拆开写。仅按目录精确核对，未确认项可能同时导致另一侧出现待查的单边记录。一个订单同一编码有多行时请逐行复核，不自动合计。</p>
+<p>支持 Excel 制表符、竖线分列，或无引号的简单逗号分列。表头可含订单号、存货编码、品名、规格型号、数量、单位。没有表头时用“编码或完整品名、数量、单位”三列。数量只接受正数，至多六位小数，不要写千分位符号。多单必须带订单号表头，客户单号、销售单号、单据编号等也按单号处理。请用文本格式保留前导零。</p>
+<p>文字按行、逗号或分号切分。简写如“再来2台Y80电机”可识别。复杂备注或多选规格请拆开写。仅按目录精确核对，未确认项可能同时导致另一侧出现待查的单边记录。同一订单、同一编码出现多行，且两边单位一致时，辅助显示数量合计和差额。请逐行核实，合计相同仍可能重复录入。</p>
 <p>这里只比对订单号、物料、数量与单位，不换算单位，不判断价格、金额、交期或库存，不连接或修改 ERP。建议每次不超过 500 行。清空两单会保留当前目录，关闭页面后请自行保管所需目录。复制差异会写入系统剪贴板。</p></details>
 <p style="margin-top:18px">免费网页工具，浏览器里直接用，不装软件、不注册。哪里不顺手、哪里核得不对，欢迎来信告诉我们：<a href="mailto:supershiwu@163.com?subject=%E3%80%90%E8%AF%95%E7%94%A8%E3%80%91%E8%AE%A2%E5%8D%95%E6%A0%B8%E5%AF%B9%E5%8F%8D%E9%A6%88">supershiwu@163.com</a>（点开即预填主题）。</p>
 <footer>识务 · 本地版　仅供人工复核，最终下单以双方确认为准。<br><a href="index.html">← 返回识务主页</a></footer>
@@ -228,8 +228,16 @@ function decimal(n){
 }
 const fields={order:['订单号','单号','订单编号','客户订单号','销售订单号','源单号'],code:['存货编码','物料编码','产品编码','编码','货号','SKU'],name:['品名','物料名称','产品名称','存货名称','型号','商品名称','名称'],spec:['规格型号','规格','型号规格'],quantity:['数量','订单数量','订货数量','下单数量','实录数量'],unit:['单位','计量单位','主单位']};
 function header(v){
- const cells=splitCells(v),labels=cells.map(c=>Object.keys(fields).find(f=>fields[f].includes(c.toUpperCase())));
+ const cells=splitCells(v),labels=cells.map(c=>{
+  const label=c.toUpperCase().replace(/\s+/g,'');
+  if(/^(?:(?:客户|销售|采购|源|外部|原始)?(?:订单|单据|单)(?:号|编码|编号|ID)|ORDER(?:[._-]?(?:NO\.?|ID|NUMBER))|ORDER#)$/.test(label))return 'order';
+  return Object.keys(fields).find(f=>fields[f].includes(label));
+ });
  if(!labels.includes('quantity')&&!labels.includes('unit'))return null;
+ // Never silently downgrade an unfamiliar order identifier into an ignored extra column.
+ if(cells.some((c,i)=>!labels[i]&&/(?:单(?:据|证)?(?:号|编码|编号|ID)|订单.*(?:号|编码|编号|ID)|ORDER.*(?:NO|ID|NUMBER|#))/i.test(c.replace(/\s+/g,'')))){
+  throw Error('发现不明确的单号列。请只保留要核对的单号列，表头改为“订单号”。');
+ }
  const set=labels.filter(Boolean);
  if(new Set(set).size!==set.length||!set.includes('quantity')||!set.includes('unit')||!set.some(a=>['code','spec','name'].includes(a)))throw Error('表头缺少物料、数量、单位或出现重复列名，请检查两张表。');
  return labels;
@@ -275,17 +283,17 @@ function readSide(text,side,cat){
    add({name:cells[0],quantity:cells[1],unit:cells[2]},n,v);continue;
   }
   if(/[0-9]{1,3},[0-9]{3}(?![0-9])/.test(v)){add({error:'数字含千分位逗号，请去掉逗号后再粘贴，或分成三列'},n,v);continue}
-  // Only a whole, standalone courtesy line can be skipped. Never discard a prefix or fragment.
-  const phrase=v.trim();
-  if(/^(?:谢谢|多谢|感谢|辛苦|麻烦|拜托|劳驾|请查收|请回复|收到|好的)$/.test(phrase)){
-   notes.push(side+'第 '+n+' 行「'+phrase+'」为客套话，不参与核对。');continue;
-  }
   const chunks=v.split(/[,;、。\n]/).filter(t=>t.trim()&&!/^[」”]+$/.test(t.trim()));
   if(!chunks.length){add({error:'无法识别内容'},n,v);continue}
   for(let chunk of chunks){
    // Do not infer price, address or date. Explicitly flag non-order text for review.
    const intro=/^(老规矩来一批|来一批|请订购|请发货|订货明细|订单明细):(.+)$/.exec(chunk.trim());
    if(intro&&!/\d/.test(intro[1])){notes.push(side+'第 '+n+' 行冒号前的称呼或备注请另核。');chunk=intro[2]}
+   // Only whole polite phrases are safe to skip. An unnumbered change still needs review.
+   const tail=chunk.trim();
+   if(/^(?:谢谢(?:你|您)?|多谢|感谢|辛苦(?:你|您)?了|辛苦|麻烦(?:你|您)?了|麻烦帮我核对一下|麻烦|拜托|劳驾|请查收|请回复|收到|好的)!*$/.test(tail)){
+    notes.push(side+'第 '+n+' 行「'+tail+'」为客套话，不参与核对。');continue;
+   }
    add(textItem(chunk),n,chunk);
   }
  }
@@ -302,6 +310,10 @@ function compareOrders(left,right,catalog){
   if(!groups.has(key))groups.set(key,{a:[],b:[],code:item.code,label:item.name,order:item.order});
   groups.get(key)[side].push(item);
  }
+ function delta(x,y,unit){
+  if(x===y)return '合计相同';
+  return '回读'+(x>y?'少 ':'多 ')+decimal(x>y?x-y:y-x)+' '+unit;
+ }
  function display(items){
   if(!items.length)return null;
   if(items.length===1)return items[0];
@@ -311,7 +323,16 @@ function compareOrders(left,right,catalog){
   const x=display(g.a),y=display(g.b);
   let state='一致',detail='编码、数量、单位相同';
   if(g.a.length>1||g.b.length>1){
-   state='重复';detail='原单 '+g.a.length+' 行，回读 '+g.b.length+' 行，请核实拆行或重复录入';
+   state='重复';detail='原单 '+g.a.length+' 行，回读 '+g.b.length+' 行。';
+   if(x&&y){
+    const unit=g.a[0].unit;
+    if(g.a.every(r=>r.unit===unit)&&g.b.every(r=>r.unit===unit)){
+     const sum=items=>items.reduce((s,r)=>s+r.qty,0n);
+     const left=sum(g.a),right=sum(g.b);
+     detail+='原单合计 '+decimal(left)+' '+unit+'，回读合计 '+decimal(right)+' '+unit+'，'+delta(left,right,unit)+'。';
+    }else detail+='单位不统一，未合计。';
+   }
+   detail+='请逐行核实拆行或重复录入';
   }else if(!x||!y){
    state=x?'漏录':'多录';
    detail='另一侧未匹配该编码，请核对缺行或型号录错';
@@ -319,7 +340,7 @@ function compareOrders(left,right,catalog){
   }else if(x.unit!==y.unit||x.qty!==y.qty){
    state='差异';
    if(x.unit!==y.unit)detail='单位不同，请确认计量口径'+(x.qty!==y.qty?'，数量也不同':'');
-   else detail='回读'+(x.qty>y.qty?'少 ':'多 ')+decimal(x.qty>y.qty?x.qty-y.qty:y.qty-x.qty)+' '+x.unit;
+   else detail=delta(x.qty,y.qty,x.unit);
   }
   rows.push({state,detail,code:g.code,label:g.label,order:g.order,a:x,b:y});
  }
