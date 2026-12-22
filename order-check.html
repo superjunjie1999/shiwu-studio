@@ -248,7 +248,7 @@ function textItem(v){
  if(items.length!==1)return {error:'文字行请只写一项，并标明数量和单位'};
  const one=items[0], left=v.slice(0,one.index),right=v.slice(one.index+one[0].length);
  if(/[-.+\d×*]\s*$/.test(left)&&!/[\d]\s+$/.test(left))return {error:'数量格式不清，请分成三列'};
- const name=(left.trim().replace(/(?:再来|来|补|要|订购|订|共)$/,'')+right.trim()).replace(/那种(?=\)|$)/g,'').trim();
+ const name=(left.trim().replace(/(?:再来|再补|来|补|要|订购|订|共)$/,'')+right.trim()).replace(/那种(?=\)|$)/g,'').trim();
  return {name,quantity:one[1],unit:one[2]};
 }
 function readSide(text,side,cat){
