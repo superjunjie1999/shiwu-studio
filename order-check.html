@@ -260,6 +260,9 @@ function readSide(text,side,cat){
  if(extras?.length)notes.push(side+'忽略 '+extras.length+' 列非核对字段。');
  function add(data,n,v){
   const order=data.order||'';
+  // A summary row restates a total, never an item; demote it like courtesy.
+  const ident=clean(data.code||'')||clean(data.name||'');
+  if(/^(?:合计|总计|小计|total)[:：]?$/i.test(ident)){notes.push(side+'第 '+n+' 行「'+ident+'」为合计行，不参与核对。');return}
   const problem=message=>problems.push({state:'确认',label:side+'第 '+n+' 行',order,detail:message,[side==='原单'?'a':'b']:{text:v.trim().slice(0,72),line:n}});
   if(data.error)return problem(data.error);
   if(many&&!order)return problem('缺订单号，不按上一行自动填充');
@@ -304,6 +307,10 @@ function readSide(text,side,cat){
    const tail=chunk.trim();
    if(/^(?:谢谢(?:你|您)?|多谢|感谢|辛苦(?:你|您)?了|辛苦|麻烦(?:你|您)?了|麻烦帮我核对一下|麻烦|拜托|劳驾|请查收|请回复|收到|好的)!*$/.test(tail)){
     notes.push(side+'第 '+n+' 行「'+tail+'」为客套话，不参与核对。');continue;
+   }
+   // A summary line states a total, never an item; demote it like courtesy.
+   if(/^(?:合计|总计|小计)[:：]?(?:\s*[0-9]|$)/.test(tail)){
+    notes.push(side+'第 '+n+' 行「'+tail+'」为合计行，不参与核对。');continue;
    }
    add(textItem(chunk),n,chunk);
   }
